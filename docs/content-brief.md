@@ -16,7 +16,7 @@ Source material: `docs/brainstorm.txt` (text of the original brainstorm PDF). Us
 - Real people: keep it affectionate and about their *public persona*. Nothing about appearance, health or family, and no accusations.
 
 ## Statement-writing rules (Agent A)
-- 63 statements: 3 per (placement × sin). Answered on a 7-point Disagree↔Agree scale.
+- 84 statements: 4 per (placement × sin). Answered on a 7-point Disagree↔Agree scale.
 - **Sun** = what you *do*. First-person behaviour: "I'm the one who…", "When the group chat goes quiet, I…"
 - **Moon** = what you *privately* want or fear: "Secretly, I…", "It stings more than I admit when…"
 - **Rising** = how others *read* you, framed through perception: "People assume I'm…", "Strangers tend to…", "My resting face says…"

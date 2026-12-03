@@ -7,7 +7,7 @@ Party: **Thursday, December 18, 2026** · Plan written: 2026-11-22 · Source bra
 | Area | Decision |
 |---|---|
 | Format | 16personalities-style statements on a 7-point Disagree ↔ Agree scale (circles that get bigger toward the ends) |
-| Length | **63 statements**: 3 per (placement × sin) cell, plus tiebreakers shown only when sins tie (≈ 9–12 min) |
+| Length | **84 statements**: 4 per (placement × sin) cell, plus tiebreakers shown only when sins tie (≈ 12–16 min). Raised from 63 on 2026-12-03 |
 | Tone | Playful / party, with plenty of pop-culture references |
 | Placements | ☀️ **Sun** = what you *do* (habits, behavior) · 🌙 **Moon** = what you privately want or fear · ⬆️ **Rising** = how others *read* you (first impression/vibe) |
 | Sun vs Rising separation | Sun items are first-person behavior ("I'm the one who…"); Rising items are perception-framed ("People assume I'm…", "Strangers usually…") |
@@ -102,6 +102,7 @@ Work runs in autonomous Claude sessions. You review only at the gates below. Bet
   - Blind item check: sin 63/63, direction 63/63, placement 61/63. 7 statements sharpened.
   - Simulated respondents: in the engine tests.
   - Full integration passes test, `check:content` and build. Headless 390px walkthrough reached a result with no horizontal scroll and no console errors; wall verified against live Firestore (`test-smoke`).
+- [x] 2026-12-03: added a 4th statement per cell (63 → 84; 13 reverse-worded, 15%) on `content/statements-84`. The new 21 have not had the blind item check yet. A friend is reviewing all 84 via an exported spreadsheet.
 - [ ] G1: content review. G2: playable build on a real phone. G3: party dry-run. Then freeze.
 - Known: the headless browser lacks an emoji font, so check sin emoji on real phones and the TV. 9 test docs sit under party `test-smoke` (delete from the console if wanted).
 
