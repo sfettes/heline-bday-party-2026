@@ -13,11 +13,11 @@ describe('content structure', () => {
     expect(new Set(sins.map((s) => s.emoji)).size).toBe(7)
   })
 
-  it('has exactly 4 statements per placement × sin, unique ids and texts', () => {
-    expect(C.STATEMENTS).toHaveLength(84)
-    for (const [p, s] of cells) expect(C.STATEMENTS.filter((x) => x.placement === p && x.sin === s), `${p}/${s}`).toHaveLength(4)
-    expect(new Set(C.STATEMENTS.map((x) => x.id)).size).toBe(84)
-    expect(new Set(C.STATEMENTS.map((x) => x.text.trim().toLowerCase())).size).toBe(84)
+  it('has exactly 5 statements per placement × sin, unique ids and texts', () => {
+    expect(C.STATEMENTS).toHaveLength(105)
+    for (const [p, s] of cells) expect(C.STATEMENTS.filter((x) => x.placement === p && x.sin === s), `${p}/${s}`).toHaveLength(5)
+    expect(new Set(C.STATEMENTS.map((x) => x.id)).size).toBe(105)
+    expect(new Set(C.STATEMENTS.map((x) => x.text.trim().toLowerCase())).size).toBe(105)
   })
 
   it('statements never name a sin outright', () => {

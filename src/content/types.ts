@@ -45,7 +45,7 @@ export interface PlacementMeta {
 }
 
 /**
- * One Likert statement. 4 per (placement × sin) cell → 84 total.
+ * One Likert statement. 5 per (placement × sin) cell → 105 total.
  * Writing rules (see PLAN.md):
  *  - sun:    first-person behaviour ("I'm the one who…")
  *  - moon:   private wants/fears ("Secretly, I…")

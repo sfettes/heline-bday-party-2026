@@ -40,7 +40,7 @@ export function Intro() {
         {inProgress && (
           <button type="button" class="textbtn" onClick={startOver}>Start over</button>
         )}
-        <p class="intro__meta">{STATEMENTS.length} statements · about 12 minutes · no wrong answers</p>
+        <p class="intro__meta">{STATEMENTS.length} statements · about 15 minutes · no wrong answers</p>
       </div>
 
       {mine && mineR && (
