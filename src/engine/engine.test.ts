@@ -68,9 +68,9 @@ describe('scoring', () => {
 })
 
 describe('session', () => {
-  it('orders all 63 statements with no sin twice in a row, deterministically per seed', () => {
+  it('orders all 105 statements with no sin twice in a row, deterministically per seed', () => {
     const order = buildOrder(STATEMENTS, 42)
-    expect(new Set(order).size).toBe(63)
+    expect(new Set(order).size).toBe(105)
     const sinOf = new Map(STATEMENTS.map((s) => [s.id, s.sin]))
     for (let i = 1; i < order.length; i++) expect(sinOf.get(order[i])).not.toBe(sinOf.get(order[i - 1]))
     expect(buildOrder(STATEMENTS, 42)).toEqual(order)
@@ -96,7 +96,7 @@ describe('session', () => {
     s = undo(s)
     expect(s.tiebreaks.sun).toBeUndefined()
     s = undo(s)
-    expect(Object.keys(s.answers)).toHaveLength(62)
+    expect(Object.keys(s.answers)).toHaveLength(104)
     expect(currentStep(s).kind).toBe('statement')
   })
 
