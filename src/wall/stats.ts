@@ -1,4 +1,5 @@
-import { PLACEMENTS, SIN_IDS, type Placement, type SinId } from '../content/types'
+import { COMPAT } from '../content/compat'
+import { PLACEMENTS, SIN_IDS, type PairKey, type Placement, type SinId } from '../content/types'
 import { compatibility, type Placements } from '../engine'
 import { cleanName, parseCode } from './validate'
 
@@ -52,65 +53,66 @@ export function dominantSins(counts: Counts): Record<Placement, SinId[]> {
   ) as Record<Placement, SinId[]>
 }
 
-/**
- * The guest whose Sun/Moon/Rising combination is least common in the room:
- * lowest product of each placement's share. Ties go to the earlier arrival.
- * Needs at least 2 guests to mean anything.
- */
-export function rarestGuest(guests: Guest[], counts = countPlacements(guests)): Guest | null {
-  if (guests.length < 2) return null
-  let best: Guest | null = null
-  let bestScore = Infinity
-  for (const g of guests) {
-    const score = PLACEMENTS.reduce((acc, p) => acc * counts[p][g.p[p]], 1)
-    if (score < bestScore) { best = g; bestScore = score }
-  }
-  return best
-}
-
-export interface Pair {
-  a: Guest
-  b: Guest
-  score: number
-}
-
 export type PairScore = (a: Placements, b: Placements) => number
 const defaultScore: PairScore = (a, b) => compatibility(a, b).score
 
-/**
- * Highest- and lowest-scoring pairs over all guest pairs (O(n²), fine for a party).
- * Ties keep the earliest pair in arrival order. `chaos` is null when every pair scores
- * the same, since there is no meaningful "worst" then.
- */
-export function extremePairs(guests: Guest[], score: PairScore = defaultScore): { best: Pair; chaos: Pair | null } | null {
-  let best: Pair | null = null
-  let worst: Pair | null = null
-  for (let i = 0; i < guests.length; i++) {
-    for (let j = i + 1; j < guests.length; j++) {
-      const s = score(guests[i].p, guests[j].p)
-      if (!best || s > best.score) best = { a: guests[i], b: guests[j], score: s }
-      if (!worst || s < worst.score) worst = { a: guests[i], b: guests[j], score: s }
-    }
+/** Notes are keyed by the pair sorted in SIN_IDS order. */
+function noteKey(a: SinId, b: SinId): PairKey {
+  return (SIN_IDS.indexOf(a) <= SIN_IDS.indexOf(b) ? `${a}:${b}` : `${b}:${a}`) as PairKey
+}
+
+/** Why two people click: the placement that carries the match, plus any sins they share. */
+export interface MatchReason {
+  placement: Placement
+  a: SinId
+  b: SinId
+  note: string
+  /** Placements (other than `placement`) where both have the same sin. */
+  shared: Placement[]
+}
+
+/** The strongest placement for this pair (ties broken by weight), with its compat note. */
+export function matchReason(a: Placements, b: Placements): MatchReason {
+  const { parts } = compatibility(a, b)
+  const ranked = [...PLACEMENTS].sort((x, y) => parts[y] - parts[x] || COMPAT.weights[y] - COMPAT.weights[x])
+  const placement = ranked[0]
+  return {
+    placement,
+    a: a[placement],
+    b: b[placement],
+    // Every pair has a note (enforced by content.test.ts).
+    note: COMPAT.matrices[placement].notes[noteKey(a[placement], b[placement])] ?? '',
+    shared: PLACEMENTS.filter((p) => p !== placement && a[p] === b[p]),
   }
-  if (!best || !worst) return null
-  return { best, chaos: worst.score < best.score ? worst : null }
+}
+
+export interface Match {
+  guest: Guest
+  score: number
+  reason: MatchReason
+}
+
+/**
+ * Someone's best matches in the room, highest score first; ties keep arrival order.
+ * Skips anyone with the same name, so a guest who posted twice never matches themselves.
+ */
+export function topMatches(who: Guest, guests: Guest[], k = 3, score: PairScore = defaultScore): Match[] {
+  const me = who.name.toLowerCase()
+  return guests
+    .filter((g) => g.id !== who.id && g.name.toLowerCase() !== me)
+    .map((g) => ({ g, s: score(who.p, g.p) }))
+    .sort((x, y) => y.s - x.s)
+    .slice(0, k)
+    .map(({ g, s }) => ({ guest: g, score: s, reason: matchReason(who.p, g.p) }))
 }
 
 export interface WallStats {
   total: number
   counts: Counts
   dominant: Record<Placement, SinId[]>
-  rarest: Guest | null
-  pairs: { best: Pair; chaos: Pair | null } | null
 }
 
-export function computeStats(guests: Guest[], score: PairScore = defaultScore): WallStats {
+export function computeStats(guests: Guest[]): WallStats {
   const counts = countPlacements(guests)
-  return {
-    total: guests.length,
-    counts,
-    dominant: dominantSins(counts),
-    rarest: rarestGuest(guests, counts),
-    pairs: extremePairs(guests, score),
-  }
+  return { total: guests.length, counts, dominant: dominantSins(counts) }
 }

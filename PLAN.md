@@ -51,7 +51,7 @@ Party: **Thursday, December 18, 2026** · Plan written: 2026-11-22 · Source bra
 - **Share card:** drawn on a 1080×1920 canvas, exported as PNG through the Web Share API, with a download fallback.
 - **Firestore:** `parties/{partyId}/results/{autoId}` = `{name, code, createdAt}`.
   - Rules: create-only, schema validation, name 1–24 characters, no update or delete, reads limited to that party.
-  - The wall listens with `onSnapshot` and shows a live grid of names and titles, sin distribution, the rarest combo, the group's dominant sin, and "most compatible pair".
+  - The wall listens with `onSnapshot` and shows a live grid of names and titles, sin distribution, the group's dominant sin, and a **matchmaker**: one guest's top 3 matches with why they click (strongest placement + its compat note, plus any shared sins). It rotates through guests every 12s and jumps to each new arrival; tapping a name pins that guest for 60s. (Replaced "rarest combo / most compatible / chaos pair" on 2026-12-16.)
 - **Deploy:** a GitHub Action builds to Pages. A printable QR code page (`#/qr`) is included.
 
 ## 5. Execution: subagent breakdown
@@ -105,6 +105,7 @@ Work runs in autonomous Claude sessions. You review only at the gates below. Bet
 - [x] 2026-12-03/05: added a 4th and 5th statement per cell (63 → 105; 16 reverse-worded, 15%) on `content/statements-105`. The new 42 have not had the blind item check yet. A friend is reviewing all 105 via an exported spreadsheet.
 - [x] 2026-12-11: applied the friend's spreadsheet review (`sinners-statements-review.xlsx`): 62 statements rewritten, lightly adapted to each placement's voice. 2 statements were flipped from reverse to forward because their rewrites now point the other way (sun-gluttony-3, moon-sloth-3), leaving 14 reverse-worded (13%). rising-envy-4 and rising-gluttony-5 were marked Edit but had no rewrite, so they are unchanged. Blind item check not yet re-run.
 - [ ] G1: content review. G2: playable build on a real phone. G3: party dry-run. Then freeze.
+- [x] 2026-12-16: wall matchmaker (top 3 per guest) on `ui/top-matches`. Checked at 1920×1080, 1280×720 and 390px. Also filled the 46 missing compat notes, so all 84 pairs have one; a content test now requires full coverage.
 - Known: the headless browser lacks an emoji font, so check sin emoji on real phones and the TV. 9 test docs sit under party `test-smoke` (delete from the console if wanted).
 
 ## 8. Open inputs from the host

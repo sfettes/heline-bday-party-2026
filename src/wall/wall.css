@@ -117,8 +117,23 @@
   border-left: 3px solid var(--sin, var(--line));
   border-radius: 10px;
 }
+.wall-card-btn {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wall-card-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 0.5em; border-radius: 4px; }
+.wall-card.is-selected { border-color: var(--sin); background: color-mix(in srgb, var(--sin) 10%, var(--surface)); }
 .wall-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; }
 .wall-card-name {
+  display: block;
   min-width: 0;
   font-family: var(--font-display);
   font-size: 1.3em;
@@ -190,7 +205,7 @@
   scrollbar-width: none;
   display: flex;
   flex-direction: column;
-  gap: 0.9em;
+  gap: 0.6em;
   padding-left: var(--wall-gap);
   border-left: 1px solid var(--line);
 }
@@ -228,7 +243,7 @@
 .wall-bar-n { font-size: 0.8em; color: var(--muted); height: 1.3em; font-variant-numeric: tabular-nums; }
 .wall-bar-col {
   width: 62%;
-  height: 4em;
+  height: 3em;
   display: flex;
   align-items: flex-end;
   border-bottom: 1px solid var(--line);
@@ -247,29 +262,67 @@
 }
 .wall-bar-emoji { margin-top: 0.25em; font-size: 0.95em; line-height: 1.2; }
 
-.wall-hl { margin: 0.3em 0 0; display: flex; flex-direction: column; gap: 0.7em; }
-.wall-hl-item { padding-top: 0.6em; border-top: 1px solid var(--line); }
-.wall-hl dt {
+.wall-amp { color: var(--accent); }
+.wall-hl-pct { margin-left: auto; font-family: var(--font-body); font-size: 0.75em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wall-hl-wait { margin: 0.4em 0 0; color: var(--muted); font-style: italic; }
+
+/* Matchmaker: one guest's top matches, rotating unless someone taps a name. */
+.wall-mm { padding-top: 0.6em; border-top: 1px solid var(--line); scroll-margin-top: 16px; }
+.wall-mm-kicker {
+  margin: 0;
   color: var(--muted);
   font-size: 0.8em;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.wall-hl dd { margin: 0.15em 0 0; }
-.wall-hl-value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35em;
+.wall-mm-head {
+  margin: 0.05em 0 0.3em;
   font-family: var(--font-display);
-  font-size: 1.3em;
-  line-height: 1.25;
+  font-size: 1.35em;
+  font-weight: 400;
+  line-height: 1.2;
 }
-.wall-hl-value .wall-chips { font-family: var(--font-body); font-size: 0.7em; }
-.wall-amp { color: var(--accent); }
-.wall-hl-pct { margin-left: auto; font-family: var(--font-body); font-size: 0.75em; color: var(--muted); font-variant-numeric: tabular-nums; }
-.wall-hl-sub { display: block; color: var(--muted); font-style: italic; font-size: 0.9em; }
-.wall-hl-wait { margin: 0.4em 0 0; color: var(--muted); font-style: italic; }
+.wall-mm-who { color: var(--accent); }
+.wall-mm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45em; }
+.wall-mm-item { min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .wall-mm-item { animation: wall-arrive 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 90ms); }
+}
+.wall-mm-row { display: flex; align-items: center; gap: 0.45em; min-width: 0; }
+.wall-mm-rank {
+  flex: none;
+  width: 1.2em;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.wall-mm-name {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.2em;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wall-mm-name:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.15em; }
+.wall-mm-row .wall-chips { font-size: 0.8em; }
+.wall-mm-link, .wall-mm-note { margin: 0.1em 0 0 1.65em; font-size: 0.85em; line-height: 1.3; }
+.wall-mm-link { color: var(--muted); }
+.wall-mm-sin { white-space: nowrap; }
+.wall-mm-note { color: var(--text); font-style: italic; opacity: 0.9; }
+
+/* Short landscape screens (720p laptops): shorter bars, flavour line only on the #1 match. */
+@media (min-width: 900px) and (orientation: landscape) and (max-height: 860px) {
+  .wall-bar-col { height: 2.2em; }
+  .wall-mm-item + .wall-mm-item .wall-mm-note { display: none; }
+}
 
 .wall--message { display: block; max-width: 34rem; margin: 0 auto; }
 
