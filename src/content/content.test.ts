@@ -81,6 +81,16 @@ describe('content structure', () => {
     expect([...mins].sort((a, b) => a - b)).toEqual(mins)
   })
 
+  it('has a compat note for every sorted sin pair in every placement (28 × 3)', () => {
+    const sorted = SIN_IDS.flatMap((a, i) => SIN_IDS.slice(i).map((b) => `${a}:${b}` as PairKey))
+    for (const p of PLACEMENTS) {
+      const notes = C.COMPAT.matrices[p].notes
+      for (const k of sorted) expect(notes[k]?.trim().length, `${p} ${k}`).toBeGreaterThan(0)
+      // no stray keys in unsorted order
+      expect(Object.keys(notes).sort()).toEqual([...sorted].sort())
+    }
+  })
+
   it('has birth-order lines for every order × sun sin', () => {
     for (const b of BIRTH_ORDERS) for (const s of SIN_IDS) expect(C.BIRTH_ORDER.lines[b][s]?.length).toBeGreaterThan(0)
   })

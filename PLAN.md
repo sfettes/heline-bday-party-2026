@@ -103,7 +103,7 @@ Work runs in autonomous Claude sessions. You review only at the gates below. Bet
   - Simulated respondents: in the engine tests.
   - Full integration passes test, `check:content` and build. Headless 390px walkthrough reached a result with no horizontal scroll and no console errors; wall verified against live Firestore (`test-smoke`).
 - [ ] G1: content review. G2: playable build on a real phone. G3: party dry-run. Then freeze.
-- [x] 2026-12-16: wall matchmaker (top 3 per guest) on `ui/top-matches`. Checked at 1920×1080, 1280×720 and 390px.
+- [x] 2026-12-16: wall matchmaker (top 3 per guest) on `ui/top-matches`. Checked at 1920×1080, 1280×720 and 390px. Also filled the 46 missing compat notes, so all 84 pairs have one; a content test now requires full coverage.
 - Known: the headless browser lacks an emoji font, so check sin emoji on real phones and the TV. 9 test docs sit under party `test-smoke` (delete from the console if wanted).
 
 ## 8. Open inputs from the host

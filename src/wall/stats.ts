@@ -56,22 +56,6 @@ export function dominantSins(counts: Counts): Record<Placement, SinId[]> {
 export type PairScore = (a: Placements, b: Placements) => number
 const defaultScore: PairScore = (a, b) => compatibility(a, b).score
 
-/** Generic lines for pairs the compat content has no note for. */
-const FALLBACK: Record<Placement, { same: string; diff: string }> = {
-  sun: {
-    same: 'Same habits, same chaos. You’ll want the exact same things from tonight.',
-    diff: 'Your day-to-day styles slot together without anyone keeping score.',
-  },
-  moon: {
-    same: 'Deep down you want the same thing, and you’ll both clock it fast.',
-    diff: 'Your inner selves get each other without needing a translator.',
-  },
-  rising: {
-    same: 'Same vibe from across the room. People will assume you came together.',
-    diff: 'Instant chemistry: your first impressions click.',
-  },
-}
-
 /** Notes are keyed by the pair sorted in SIN_IDS order. */
 function noteKey(a: SinId, b: SinId): PairKey {
   return (SIN_IDS.indexOf(a) <= SIN_IDS.indexOf(b) ? `${a}:${b}` : `${b}:${a}`) as PairKey
@@ -87,22 +71,17 @@ export interface MatchReason {
   shared: Placement[]
 }
 
-/**
- * The strongest placement for this pair. Among placements within 0.05 of the best part score
- * (ties broken by weight), prefer one the compat content has a written note for.
- */
+/** The strongest placement for this pair (ties broken by weight), with its compat note. */
 export function matchReason(a: Placements, b: Placements): MatchReason {
   const { parts } = compatibility(a, b)
   const ranked = [...PLACEMENTS].sort((x, y) => parts[y] - parts[x] || COMPAT.weights[y] - COMPAT.weights[x])
-  const near = ranked.filter((p) => parts[p] >= parts[ranked[0]] - 0.05)
-  const noted = (p: Placement) => COMPAT.matrices[p].notes[noteKey(a[p], b[p])]
-  const placement = near.find((p) => noted(p)) ?? ranked[0]
-  const same = a[placement] === b[placement]
+  const placement = ranked[0]
   return {
     placement,
     a: a[placement],
     b: b[placement],
-    note: noted(placement) ?? FALLBACK[placement][same ? 'same' : 'diff'],
+    // Every pair has a note (enforced by content.test.ts).
+    note: COMPAT.matrices[placement].notes[noteKey(a[placement], b[placement])] ?? '',
     shared: PLACEMENTS.filter((p) => p !== placement && a[p] === b[p]),
   }
 }

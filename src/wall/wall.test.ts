@@ -150,7 +150,7 @@ describe('matchReason', () => {
     expect(r.shared).toEqual(['sun', 'rising'])
   })
 
-  it('always has a note, falling back when the pair has none', () => {
+  it('always has a note', () => {
     const letters = 'PGLEWUS'
     for (const x of letters) for (const y of letters) {
       const r = matchReason(p(x + x + x), p(y + y + y))
