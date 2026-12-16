@@ -51,7 +51,7 @@ Party: **Thursday, December 18, 2026** · Plan written: 2026-11-22 · Source bra
 - **Share card:** drawn on a 1080×1920 canvas, exported as PNG through the Web Share API, with a download fallback.
 - **Firestore:** `parties/{partyId}/results/{autoId}` = `{name, code, createdAt}`.
   - Rules: create-only, schema validation, name 1–24 characters, no update or delete, reads limited to that party.
-  - The wall listens with `onSnapshot` and shows a live grid of names and titles, sin distribution, the rarest combo, the group's dominant sin, and "most compatible pair".
+  - The wall listens with `onSnapshot` and shows a live grid of names and titles, sin distribution, the group's dominant sin, and a **matchmaker**: one guest's top 3 matches with why they click (strongest placement + its compat note, plus any shared sins). It rotates through guests every 12s and jumps to each new arrival; tapping a name pins that guest for 60s. (Replaced "rarest combo / most compatible / chaos pair" on 2026-12-16.)
 - **Deploy:** a GitHub Action builds to Pages. A printable QR code page (`#/qr`) is included.
 
 ## 5. Execution: subagent breakdown
@@ -103,6 +103,7 @@ Work runs in autonomous Claude sessions. You review only at the gates below. Bet
   - Simulated respondents: in the engine tests.
   - Full integration passes test, `check:content` and build. Headless 390px walkthrough reached a result with no horizontal scroll and no console errors; wall verified against live Firestore (`test-smoke`).
 - [ ] G1: content review. G2: playable build on a real phone. G3: party dry-run. Then freeze.
+- [x] 2026-12-16: wall matchmaker (top 3 per guest) on `ui/top-matches`. Checked at 1920×1080, 1280×720 and 390px.
 - Known: the headless browser lacks an emoji font, so check sin emoji on real phones and the TV. 9 test docs sit under party `test-smoke` (delete from the console if wanted).
 
 ## 8. Open inputs from the host

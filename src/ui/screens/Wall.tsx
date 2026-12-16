@@ -1,20 +1,29 @@
+import { Fragment, type RefObject } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { PARTY, PLACEMENTS, PLACEMENT_META, SINS, SIN_IDS, type Placement, type SinId } from '../../content'
 import { titleFor, type Placements } from '../../engine'
 import { href } from '../../router'
 import { subscribeResults, type Feed } from '../../wall/client'
 import { QrCode } from '../../wall/QrCode'
-import { computeStats, type Guest, type Pair, type WallStats } from '../../wall/stats'
+import { computeStats, topMatches, type Guest, type Match, type WallStats } from '../../wall/stats'
 import { normalizeParty, quizUrl } from '../../wall/validate'
 import '../../wall/wall.css'
 
 const FRESH_MS = 9000
+/** Unpinned, the matchmaker spotlights a new guest this often. */
+const ROTATE_MS = 12000
+/** A tapped guest stays pinned this long before rotation resumes. */
+const PIN_MS = 60000
 
 export function Wall({ party }: { party: string }) {
   const p = normalizeParty(party)
   const [feed, setFeed] = useState<Feed>({ status: 'connecting', guests: [] })
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set())
   const seen = useRef<Set<string> | null>(null)
+  // Matchmaker: `spot` rotates on its own; `pinned` is whoever was tapped last.
+  const [spot, setSpot] = useState<string | null>(null)
+  const [pinned, setPinned] = useState<string | null>(null)
+  const matchesRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const prev = document.title
@@ -37,6 +46,7 @@ export function Wall({ party }: { party: string }) {
       if (!arrivals.length) return
       arrivals.forEach((id) => seen.current!.add(id))
       setFresh((s) => new Set([...s, ...arrivals]))
+      setSpot(arrivals[arrivals.length - 1]) // say hi to the newest arrival
       timers.push(setTimeout(() => setFresh((s) => new Set([...s].filter((id) => !arrivals.includes(id)))), FRESH_MS))
     })
     return () => { stop(); timers.forEach(clearTimeout) }
@@ -44,6 +54,36 @@ export function Wall({ party }: { party: string }) {
 
   const stats = useMemo(() => computeStats(feed.guests), [feed.guests])
   const url = useMemo(() => quizUrl(), [])
+  const newestFirst = useMemo(() => [...feed.guests].reverse(), [feed.guests])
+
+  // Rotate the spotlight newest → oldest, then wrap.
+  useEffect(() => {
+    if (pinned || newestFirst.length < 2) return
+    const t = setInterval(() => setSpot((cur) => {
+      const i = newestFirst.findIndex((g) => g.id === cur)
+      return newestFirst[(i + 1) % newestFirst.length].id
+    }), ROTATE_MS)
+    return () => clearInterval(t)
+  }, [pinned, newestFirst])
+
+  useEffect(() => {
+    if (!pinned) return
+    const t = setTimeout(() => setPinned(null), PIN_MS)
+    return () => clearTimeout(t)
+  }, [pinned])
+
+  const selected = newestFirst.find((g) => g.id === (pinned ?? spot)) ?? newestFirst[0] ?? null
+  const matches = useMemo(() => (selected ? topMatches(selected, feed.guests) : []), [selected, feed.guests])
+
+  const choose = (id: string, scroll: boolean) => {
+    setSpot(id)
+    setPinned((cur) => (cur === id && scroll ? null : id))
+    // Stacked layout: the panel sits below the grid, so bring it into view.
+    if (scroll && window.matchMedia('(max-width: 899px), (orientation: portrait)').matches) {
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      matchesRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+    }
+  }
 
   if (!p) {
     return (
@@ -54,7 +94,6 @@ export function Wall({ party }: { party: string }) {
     )
   }
 
-  const newestFirst = [...feed.guests].reverse()
   const n = feed.guests.length
   const density = n <= 12 ? 'l' : n <= 30 ? 'm' : 's'
 
@@ -85,7 +124,9 @@ export function Wall({ party }: { party: string }) {
           </div>
         ) : (
           <ol class="wall-grid">
-            {newestFirst.map((g) => <GuestCard key={g.id} guest={g} fresh={fresh.has(g.id)} />)}
+            {newestFirst.map((g) => (
+              <GuestCard key={g.id} guest={g} fresh={fresh.has(g.id)} selected={g.id === selected?.id} pinned={g.id === pinned} onPick={() => choose(g.id, true)} />
+            ))}
           </ol>
         )}
       </section>
@@ -93,7 +134,7 @@ export function Wall({ party }: { party: string }) {
       <aside class="wall-stats" aria-label="Party stats">
         <h2 class="wall-stats-title">The room’s chart</h2>
         {PLACEMENTS.map((pl) => <Distribution key={pl} placement={pl} stats={stats} />)}
-        <Highlights stats={stats} />
+        <Matchmaker panelRef={matchesRef} who={selected} matches={matches} total={stats.total} pinned={!!pinned} onPick={(id) => choose(id, false)} />
       </aside>
     </main>
   )
@@ -126,14 +167,17 @@ function SinChips({ p }: { p: Placements }) {
   )
 }
 
-function GuestCard({ guest, fresh }: { guest: Guest; fresh: boolean }) {
+function GuestCard({ guest, fresh, selected, pinned, onPick }: { guest: Guest; fresh: boolean; selected: boolean; pinned: boolean; onPick: () => void }) {
+  const cls = ['wall-card', fresh && 'is-fresh', selected && 'is-selected'].filter(Boolean).join(' ')
   return (
-    <li class={fresh ? 'wall-card is-fresh' : 'wall-card'} style={{ '--sin': SINS[guest.p.sun].accent }}>
-      <div class="wall-card-top">
-        <span class="wall-card-name">{guest.name}</span>
-        <SinChips p={guest.p} />
-      </div>
-      <span class="wall-card-title">{titleFor(guest.p)}</span>
+    <li class={cls} style={{ '--sin': SINS[guest.p.sun].accent }}>
+      <button type="button" class="wall-card-btn" aria-pressed={pinned} onClick={onPick}>
+        <span class="wall-card-top">
+          <span class="wall-card-name">{guest.name}</span>
+          <SinChips p={guest.p} />
+        </span>
+        <span class="wall-card-title">{titleFor(guest.p)}</span>
+      </button>
     </li>
   )
 }
@@ -171,43 +215,64 @@ function Distribution({ placement, stats }: { placement: Placement; stats: WallS
   )
 }
 
-function PairLine({ pair }: { pair: Pair }) {
+function sinTag(s: SinId) {
+  return <span class="wall-mm-sin" style={{ color: SINS[s].accent }}><span aria-hidden="true">{SINS[s].emoji}</span> {SINS[s].name}</span>
+}
+
+function MatchWhy({ m }: { m: Match }) {
+  const { placement, a, b, note, shared } = m.reason
+  const meta = PLACEMENT_META[placement]
   return (
-    <span class="wall-hl-value">
-      {pair.a.name} <span class="wall-amp">&amp;</span> {pair.b.name}
-      <span class="wall-hl-pct">{Math.round(pair.score * 100)}%</span>
-    </span>
+    <>
+      <p class="wall-mm-link">
+        <span aria-hidden="true">{meta.emoji}</span> {meta.name}:{' '}
+        {a === b ? <>both {sinTag(a)}</> : <>{sinTag(a)} <span class="wall-amp">+</span> {sinTag(b)}</>}
+        {shared.length > 0 && (
+          <span class="wall-mm-also">
+            {' '}· also both {shared.map((p, i) => <Fragment key={p}>{i > 0 && ' & '}{sinTag(m.guest.p[p])} {PLACEMENT_META[p].name}</Fragment>)}
+          </span>
+        )}
+      </p>
+      <p class="wall-mm-note">{note}</p>
+    </>
   )
 }
 
-function Highlights({ stats }: { stats: WallStats }) {
-  if (stats.total < 2) {
-    return <p class="wall-hl-wait">{stats.total ? 'One more guest unlocks the pairings.' : 'Stats fill in as guests arrive.'}</p>
-  }
-  const { rarest, pairs } = stats
+interface MatchmakerProps {
+  who: Guest | null
+  matches: Match[]
+  total: number
+  pinned: boolean
+  onPick: (id: string) => void
+  panelRef: RefObject<HTMLElement | null>
+}
+
+function Matchmaker({ who, matches, total, pinned, onPick, panelRef }: MatchmakerProps) {
   return (
-    <dl class="wall-hl">
-      {rarest && (
-        <div class="wall-hl-item">
-          <dt>Rarest combo</dt>
-          <dd>
-            <span class="wall-hl-value">{rarest.name} <SinChips p={rarest.p} /></span>
-            <span class="wall-hl-sub">{titleFor(rarest.p)}</span>
-          </dd>
-        </div>
+    <section class="wall-mm" ref={panelRef} aria-label="Top matches" aria-live="polite">
+      {!who || total < 2 ? (
+        <p class="wall-hl-wait">{total ? 'One more guest unlocks the matchmaking.' : 'Stats fill in as guests arrive.'}</p>
+      ) : (
+        <>
+          <p class="wall-mm-kicker">{pinned ? 'Matchmaker' : 'Matchmaker · tap any name'}</p>
+          <h3 class="wall-mm-head">
+            <span class="wall-mm-who">{who.name}’s</span> top {matches.length === 1 ? 'match' : `${matches.length}`}
+          </h3>
+          <ol class="wall-mm-list" key={who.id}>
+            {matches.map((m, i) => (
+              <li key={m.guest.id} class="wall-mm-item" style={{ '--i': i }}>
+                <div class="wall-mm-row">
+                  <span class="wall-mm-rank">{i + 1}</span>
+                  <button type="button" class="wall-mm-name" onClick={() => onPick(m.guest.id)}>{m.guest.name}</button>
+                  <SinChips p={m.guest.p} />
+                  <span class="wall-hl-pct">{Math.round(m.score * 100)}%</span>
+                </div>
+                <MatchWhy m={m} />
+              </li>
+            ))}
+          </ol>
+        </>
       )}
-      {pairs && (
-        <div class="wall-hl-item">
-          <dt>Most compatible</dt>
-          <dd><PairLine pair={pairs.best} /></dd>
-        </div>
-      )}
-      {pairs?.chaos && (
-        <div class="wall-hl-item">
-          <dt>Chaos pair</dt>
-          <dd><PairLine pair={pairs.chaos} /></dd>
-        </div>
-      )}
-    </dl>
+    </section>
   )
 }

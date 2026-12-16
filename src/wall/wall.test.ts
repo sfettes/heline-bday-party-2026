@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { encode } from 'uqr'
 import type { Placements } from '../engine'
 import { qrPath } from './QrCode'
-import { computeStats, countPlacements, dedupeGuests, dominantSins, extremePairs, rarestGuest, toGuest, type Guest } from './stats'
+import { compatibility } from '../engine'
+import { computeStats, countPlacements, dedupeGuests, dominantSins, matchReason, toGuest, topMatches, type Guest } from './stats'
 import { DEFAULT_PARTY, cleanCode, cleanName, normalizeParty, parseCode, quizUrl } from './validate'
 
 let n = 0
@@ -98,51 +99,63 @@ describe('stats', () => {
     expect(dominantSins(countPlacements([])).moon).toEqual([])
   })
 
-  it('picks the rarest combo', () => {
-    expect(rarestGuest(room)?.name).toBe('D')
-    expect(rarestGuest([room[0]])).toBeNull()
-    // all unique → earliest arrival wins the tie
-    expect(rarestGuest([guest('X', 'PPP'), guest('Y', 'GGG')])?.name).toBe('X')
-  })
-
-  it('computeStats bundles everything', () => {
-    const s = computeStats(room, () => 0.5)
+  it('computeStats bundles counts and dominant sins', () => {
+    const s = computeStats(room)
     expect(s.total).toBe(4)
-    expect(s.rarest?.name).toBe('D')
-    expect(s.pairs?.best.score).toBe(0.5)
-    expect(s.pairs?.chaos).toBeNull()
-    expect(computeStats([]).pairs).toBeNull()
+    expect(s.dominant.rising).toEqual(['wrath'])
+    expect(computeStats([]).total).toBe(0)
   })
 })
 
-describe('extremePairs', () => {
+describe('topMatches', () => {
   // Score = number of matching placements / 3, so the outcome is easy to reason about.
   const same = (a: Placements, b: Placements) => (['sun', 'moon', 'rising'] as const).filter((p) => a[p] === b[p]).length / 3
 
-  it('finds the best and worst pair over all pairs', () => {
-    const g = [guest('A', 'PEW'), guest('B', 'SLU'), guest('C', 'PEG'), guest('D', 'GGG')]
-    const r = extremePairs(g, same)!
-    expect([r.best.a.name, r.best.b.name]).toEqual(['A', 'C'])
-    expect(r.best.score).toBeCloseTo(2 / 3)
-    expect([r.chaos!.a.name, r.chaos!.b.name]).toEqual(['A', 'B'])
-    expect(r.chaos!.score).toBe(0)
+  it('ranks the best three others, ties in arrival order', () => {
+    const g = [guest('A', 'PEW'), guest('B', 'SLU'), guest('C', 'PEG'), guest('D', 'GGG'), guest('E', 'PGG'), guest('F', 'PEW')]
+    const m = topMatches(g[0], g, 3, same)
+    expect(m.map((x) => x.guest.name)).toEqual(['F', 'C', 'E'])
+    expect(m[0].score).toBe(1)
+    expect(topMatches(g[0], [g[0]], 3, same)).toEqual([])
+    expect(topMatches(g[0], g.slice(0, 2), 3, same)).toHaveLength(1)
   })
 
-  it('needs two guests and hides chaos when every pair ties', () => {
-    expect(extremePairs([], same)).toBeNull()
-    expect(extremePairs([guest('A', 'PEW')], same)).toBeNull()
-    const r = extremePairs([guest('A', 'PEW'), guest('B', 'PEW')], same)!
-    expect(r.best.score).toBe(1)
-    expect(r.chaos).toBeNull()
+  it('never matches someone with a repost of themselves', () => {
+    const a = guest('Zoe', 'PEW'), b = guest('zoe', 'PES'), c = guest('Max', 'SLU')
+    expect(topMatches(a, [a, b, c], 3, same).map((x) => x.guest.name)).toEqual(['Max'])
   })
 
-  it('handles a 60-guest party with the real compatibility()', () => {
+  it('uses the real compatibility() by default and is symmetric in score', () => {
+    const a = guest('A', 'PLS'), b = guest('B', 'LUL')
+    expect(topMatches(a, [a, b])[0].score).toBe(compatibility(a.p, b.p).score)
+    expect(topMatches(b, [a, b])[0].score).toBe(topMatches(a, [a, b])[0].score)
+  })
+})
+
+describe('matchReason', () => {
+  const p = (code: string) => guest('x', code).p
+
+  it('explains via the strongest placement, with its written note', () => {
+    // Moon pride×lust .93 is the strongest part and has a note.
+    const r = matchReason(p('PPP'), p('LLL'))
+    expect(r.placement).toBe('moon')
+    expect([r.a, r.b]).toEqual(['pride', 'lust'])
+    expect(r.note).toMatch(/adored/)
+    expect(r.shared).toEqual([])
+  })
+
+  it('lists other placements where both have the same sin', () => {
+    const r = matchReason(p('WLS'), p('WUS'))
+    expect(r.placement).toBe('moon') // lust×gluttony .93
+    expect(r.shared).toEqual(['sun', 'rising'])
+  })
+
+  it('always has a note, falling back when the pair has none', () => {
     const letters = 'PGLEWUS'
-    const g = Array.from({ length: 60 }, (_, i) => guest(`G${i}`, letters[i % 7] + letters[(i * 3) % 7] + letters[(i * 5 + 1) % 7]))
-    const s = computeStats(g)
-    expect(s.pairs).not.toBeNull()
-    expect(s.pairs!.best.score).toBeGreaterThanOrEqual(s.pairs!.chaos?.score ?? 0)
-    expect(s.pairs!.best.a.id).not.toBe(s.pairs!.best.b.id)
+    for (const x of letters) for (const y of letters) {
+      const r = matchReason(p(x + x + x), p(y + y + y))
+      expect(r.note.length, `${x}${y}`).toBeGreaterThan(10)
+    }
   })
 })
 
